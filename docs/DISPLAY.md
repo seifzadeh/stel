@@ -1,15 +1,8 @@
-# Half-size interface and display scaling
+# Interface size and display scaling
 
-Stel 0.15.1 renders the interface at 50% of its previous compact dimensions.
-At 100% desktop scaling, the phone opens at 420 × 315 logical pixels,
-Settings at 420 × 300, and the optional call window at 230 × 290.
-The nominal sizes before application scaling are 840 × 630, 840 × 600
-and 460 × 580 respectively. Windows can still be resized.
-
-The same factor applies to fonts, icons, field heights, buttons, spacing,
-scrollbars, menus and dialogs. The phone and fax artwork scale with their
-controls. Small lengths round to whole pixels. Fax documents keep their
-standard A4 page size; only their on-screen preview becomes smaller.
+Stel 0.15.2 uses 100% of its interface design size, twice the size in 0.15.1.
+The default phone window is 840 × 630 logical pixels, Settings is 840 × 600,
+and the optional call window is 460 × 580. Window sizes can be adjusted.
 
 Application sizing is separate from the monitor's DPI setting. Windows
 125%, 150%, 175%, 200%, 250% and 300% scaling still work normally, including
@@ -25,13 +18,23 @@ independently. Scroll within a page to reach fields below the visible area.
 100%, 125%, 150%, 175%, 200%, 250% and 300%. It checks sizes, visible controls,
 keypad input, scrolling, screen bounds and off-screen recovery.
 
-## رابط با نصف اندازه
+## اندازهٔ رابط
 
-تمام رابط با اندازهٔ ۵۰٪ نمایش داده می‌شود؛ فونت، آیکن، فاصله‌ها، کادرها و
-دکمه‌ها هم با همین نسبت کوچک شده‌اند. اندازهٔ پیش‌فرض صفحهٔ اصلی ۴۲۰×۳۱۵،
-تنظیمات ۴۲۰×۳۰۰ و پنجرهٔ تماس ۲۳۰×۲۹۰ است. این اندازه‌ها برای مقیاس ۱۰۰٪
-دسکتاپ هستند؛ مقیاس نمایش ویندوز هم طبق معمول اعمال می‌شود.
+در نسخهٔ ۰.۱۵.۲ اندازهٔ رابط از ۵۰٪ به ۱۰۰٪ رسیده است. اندازهٔ پیش‌فرض
+صفحهٔ اصلی ۸۴۰×۶۳۰، تنظیمات ۸۴۰×۶۰۰ و پنجرهٔ تماس ۴۶۰×۵۸۰ است. اگر فضای
+نمایش کمتر باشد، برنامه پنجره‌ها را با فضای مانیتور تنظیم می‌کند.
 
 پنجره‌ها همچنان قابل تغییر اندازه‌اند. Close بیرون بخش اسکرول تنظیمات است و
 کلیدهای Save/Register/Unregister بالای فرم اکانت قرار دارند. اگر صفحه کوتاه
 بود، داخل تب اسکرول کن. اندازهٔ سند فکس همچنان A4 است.
+
+## LCD clock
+
+In Settings → Date & Time, keep **System time (default)** or select **NTP
+server**, enter a hostname or IP address, and choose version 4 or 3. Apply to
+save the choice and query the server on UDP port 123. Stel refreshes the sample
+every ten minutes and displays it in the system's local time zone. If a valid
+reply is unavailable, the LCD uses system time and Settings shows the reason.
+
+ساعت LCD از مسیر Settings → Date & Time تنظیم می‌شود. در حالت NTP، آدرس سرور
+و نسخهٔ ۳ یا ۴ را وارد کن و Apply را بزن. نتیجه در همان تب نمایش داده می‌شود.

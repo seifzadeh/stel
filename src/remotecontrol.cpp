@@ -214,7 +214,7 @@ ApiReply RemoteControlServer::preferences(const QJsonObject &body){
     QString error;if(!configurationAllowed(error))return ApiReply::error(409,"settings_open",error);
     if(!engine_.calls().isEmpty())return ApiReply::error(409,"active_calls","Change media/network configuration when no calls are active.");
     auto json=prefs_.toJson();for(auto i=body.begin();i!=body.end();++i){
-        if(i.key()=="remoteControl"||!json.contains(i.key()))return ApiReply::error(422,"unknown_setting","Unknown or locally managed setting: "+i.key());
+        if(i.key()=="remoteControl"||i.key()=="useNtp"||i.key()=="ntpHost"||i.key()=="ntpVersion"||!json.contains(i.key()))return ApiReply::error(422,"unknown_setting","Unknown or locally managed setting: "+i.key());
         if(i.value().type()!=json[i.key()].type())return ApiReply::error(422,"invalid_type","Incorrect type for "+i.key());
         if(i.value().isDouble()&&i.value().toDouble()!=double(i.value().toInt(-2147483647)))return ApiReply::error(422,"invalid_integer","Use a whole number for "+i.key());
         json[i.key()]=i.value();

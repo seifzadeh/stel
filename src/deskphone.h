@@ -1,5 +1,6 @@
 #pragma once
 #include "sipengine.h"
+#include "ntpclock.h"
 #include <QPushButton>
 #include <QWidget>
 #include <QPixmap>
@@ -28,6 +29,7 @@ class DeskPhone : public QWidget {
     Q_OBJECT
 public:
     explicit DeskPhone(QWidget *parent=nullptr);
+    NtpClock clock;
     QTabWidget *pages;
     QComboBox *account;
     QLineEdit *target;

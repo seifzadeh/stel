@@ -36,6 +36,9 @@ struct ExpansionKey {
 };
 struct Preferences {
     RemoteControlConfig remoteControl;
+    bool useNtp = false;
+    QString ntpHost;
+    int ntpVersion = 4;
     QString caFile, inputDevice, outputDevice, videoDevice;
     QString signallingAddress, mediaAddress;
     int sipUdpPort = -1, sipTcpPort = -1, sipTlsPort = -1;

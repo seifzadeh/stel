@@ -175,7 +175,7 @@ and keeps default windows compact. It recovers off-screen positions and updates
 limits when screens/work areas change, while allowing normal cross-monitor dragging.
 Qt 5 and Qt 6 use PassThrough DPI rounding; DPI awareness remains enabled.
 Settings pages have independent scroll containers and a separate fixed footer.
-`UiScale` applies a single 0.5 factor to nominal window sizes, form dimensions,
+`UiScale` applies one factor (1.0 by default) to nominal window sizes, form dimensions,
 stylesheets and fonts. A proxy style scales the platform metrics for native
 controls, menus and scrollbars. Phone/fax painter coordinates keep their design
 space and scale with the smaller widgets. DPI scaling remains independent.

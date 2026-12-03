@@ -17,7 +17,6 @@
 #include "chatwidget.h"
 #include "faxwidget.h"
 #include <QApplication>
-#include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
 #include <QDesktopServices>
@@ -54,7 +53,20 @@ MainWindow::MainWindow(const QString &directory,QWidget *parent):QMainWindow(par
     desk_=new DeskPhone;setCentralWidget(desk_);
     accountBox_=desk_->account;target_=desk_->target;calls_=desk_->calls;detail_=desk_->detail;status_=desk_->status;openCall_=desk_->openCall;tabs_=desk_->pages;
     auto *settingsButton=desk_->settings;
-    auto *dnd=new QCheckBox("Do not disturb",this);dnd->setObjectName("globalDnd");dnd->hide();
+    settingsButton->setToolTip("Settings · Right-click for Do not disturb");
+    settingsButton->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(settingsButton,&QWidget::customContextMenuRequested,this,[this,settingsButton](const QPoint &position) {
+        QMenu menu(this);
+        auto *dnd=menu.addAction("Do not disturb");
+        dnd->setCheckable(true);
+        dnd->setChecked(prefs_.dnd);
+        connect(dnd,&QAction::triggered,this,[this](bool enabled) {
+            prefs_.dnd=enabled;
+            engine_.setDnd(enabled);
+            save();
+        });
+        menu.exec(settingsButton->mapToGlobal(position));
+    });
     chat_=new ChatWidget(engine_,store_);chat_->setDeskMode();tabs_->addTab(chat_,"Messages");
     auto *faxPage=new QWidget;auto *faxLayout=new QVBoxLayout(faxPage);faxLayout->setContentsMargins(uiPixels(18),uiPixels(10),uiPixels(18),uiPixels(10));auto *faxTitle=new QLabel("Fax");faxTitle->setStyleSheet(uiStyleSheet("color:white;font-size:28px;font-weight:bold;"));faxLayout->addWidget(faxTitle);auto *faxHint=new QLabel("PDF, text and images · standard A4 pages\nT.38 or G.711 pass-through, chosen for each fax.");faxHint->setStyleSheet(uiStyleSheet("color:#d6e9ff;font-size:15px;"));faxHint->setWordWrap(true);faxLayout->addWidget(faxHint);auto *faxSummary=new QLabel;faxSummary->setObjectName("deskFaxSummary");faxSummary->setStyleSheet(uiStyleSheet("color:#e9f4ff;font-size:16px;"));faxLayout->addWidget(faxSummary);auto *faxActions=new QHBoxLayout;for(int n=0;n<3;++n){auto *button=new QPushButton(QStringList{"Send Fax","Inbox","Outbox"}[n]);button->setStyleSheet(uiStyleSheet("background:#164c81;color:white;border:1px solid #479de7;padding:8px;"));faxActions->addWidget(button);connect(button,&QPushButton::clicked,this,[this,n]{if(auto *tab=fax_->findChild<QPushButton*>("faxDeskTab"+QString::number(n)))tab->click();});}faxLayout->addLayout(faxActions);tabs_->addTab(faxPage,"Fax");tabs_->addTab(createContacts(),"Contacts");tabs_->addTab(createHistory(),"Recent calls");
     fax_=new FaxWidget(engine_,desk_,true);desk_->dockFax(fax_);
@@ -122,7 +134,7 @@ MainWindow::MainWindow(const QString &directory,QWidget *parent):QMainWindow(par
         for(const auto &a:accounts_)if(a.id==id)status_->setText(a.label+"  •  "+registrationLabel(accountStates_.value(id))+"  •  "+a.transport.toUpper()+" / "+mediaSecurityLabel(a.encryption));
     });
     QString loadError;settingsValid_=store_.load(accounts_,prefs_,&loadError);if(!loadError.isEmpty())appendLog(loadError);
-    dnd->setChecked(prefs_.dnd);connect(dnd,&QCheckBox::toggled,this,[this](bool on){prefs_.dnd=on;engine_.setDnd(on);save();});
+    desk_->clock.configure(prefs_.useNtp,prefs_.ntpHost,prefs_.ntpVersion);
     engine_.setVideoRendererInstaller(installQtVideoRenderer);ready_=engine_.start(prefs_,store_.directory());
     if(ready_)for(const auto &a:accounts_) {
         auto runtime=a;if(a.credentialsRequired)runtime.registerEnabled=false;
@@ -136,8 +148,7 @@ MainWindow::MainWindow(const QString &directory,QWidget *parent):QMainWindow(par
     if(ready_&&settingsValid_){QString error;if(!remoteControl_->configure(prefs_.remoteControl,&error))appendLog("Remote API: "+error);}
     settingsDialog_=new QDialog(this);settingsDialog_->setObjectName("settingsDialog");settingsDialog_->setWindowTitle("Stel • Settings");
     settingsDialog_->setWindowFlag(Qt::WindowContextHelpButtonHint,false);settingsDialog_->resize(840,600);
-    auto *settingsLayout=new QVBoxLayout(settingsDialog_);settingsLayout->setContentsMargins(uiPixels(7),uiPixels(7),uiPixels(7),uiPixels(7));settingsLayout->setSpacing(uiPixels(4));settingsScroll_=new QScrollArea;settingsScroll_->setObjectName("settingsScroll");settingsScroll_->setFrameShape(QFrame::NoFrame);settingsScroll_->setWidgetResizable(true);settingsScroll_->setWidget(createSettings());settingsLayout->addWidget(settingsScroll_,1);settingsLayout->addWidget(dnd);dnd->show();
-    auto *eventsButton=new QPushButton("Call and registration events…");settingsLayout->addWidget(eventsButton);connect(eventsButton,&QPushButton::clicked,events,&QDialog::show);
+    auto *settingsLayout=new QVBoxLayout(settingsDialog_);settingsLayout->setContentsMargins(uiPixels(7),uiPixels(7),uiPixels(7),uiPixels(7));settingsLayout->setSpacing(uiPixels(4));settingsScroll_=new QScrollArea;settingsScroll_->setObjectName("settingsScroll");settingsScroll_->setFrameShape(QFrame::NoFrame);settingsScroll_->setWidgetResizable(true);settingsScroll_->setWidget(createSettings());settingsLayout->addWidget(settingsScroll_,1);
     auto *settingsButtons=new QDialogButtonBox(QDialogButtonBox::Close);settingsButtons->setObjectName("settingsButtons");settingsLayout->addWidget(settingsButtons);manageWindowLayout(settingsDialog_,{840,600},{420,320});
     connect(settingsButtons,&QDialogButtonBox::rejected,settingsDialog_,&QDialog::reject);
     connect(settingsDialog_,&QDialog::finished,this,[this]{if(!closing_){if(isMinimized())showNormal();else show();raise();activateWindow();}});
@@ -188,6 +199,60 @@ QWidget *MainWindow::createSettings() {
     connect(settings_,&SettingsWidget::accountsChanged,this,&MainWindow::rebuildAccounts);
     connect(settings_,&SettingsWidget::expansionChanged,this,&MainWindow::refreshExpansion);
     if(remoteControl_){auto *pages=settings_->findChild<QTabWidget*>("settingsPages");auto *page=new QScrollArea;page->setWidgetResizable(true);page->setFrameShape(QFrame::NoFrame);page->setWidget(new RemoteControlWidget(*remoteControl_,accounts_,prefs_,store_,settingsValid_,settings_));pages->addTab(page,navigationIcon(NavigationIcon::Network),"Remote API");styleNavigationTabs(pages,NavigationLevel::Settings);}
+    auto *pages=settings_->findChild<QTabWidget*>("settingsPages");
+    auto *timePage=new QWidget;
+    auto *form=new QFormLayout(timePage);
+    auto *source=new QComboBox;
+    source->setObjectName("clockSource");
+    source->addItems({"System time (default)","NTP server"});
+    source->setCurrentIndex(prefs_.useNtp ? 1 : 0);
+    auto *host=new QLineEdit(prefs_.ntpHost);
+    host->setObjectName("ntpHost");
+    host->setPlaceholderText("Hostname or IP address");
+    auto *version=new QComboBox;
+    version->setObjectName("ntpVersion");
+    version->addItems({"4","3"});
+    version->setCurrentText(QString::number(prefs_.ntpVersion));
+    auto *status=new QLabel(desk_->clock.status());
+    status->setObjectName("clockStatus");
+    status->setWordWrap(true);
+    auto *apply=new QPushButton("Apply clock settings");
+    apply->setObjectName("applyClockSettings");
+    apply->setEnabled(settingsValid_);
+    form->addRow("Clock source",source);
+    form->addRow("NTP server (UDP 123)",host);
+    form->addRow("NTP version",version);
+    form->addRow(apply);
+    form->addRow(status);
+    const auto enableNtpFields=[=] {
+        const bool enabled=source->currentIndex()==1;
+        host->setEnabled(enabled);
+        version->setEnabled(enabled);
+    };
+    connect(source,QOverload<int>::of(&QComboBox::currentIndexChanged),timePage,enableNtpFields);
+    enableNtpFields();
+    connect(&desk_->clock,&NtpClock::changed,status,[this,status] {
+        status->setText(desk_->clock.status());
+    });
+    connect(apply,&QPushButton::clicked,timePage,[=] {
+        auto updated=prefs_;
+        updated.useNtp=source->currentIndex()==1;
+        updated.ntpHost=host->text().trimmed();
+        updated.ntpVersion=version->currentText().toInt();
+        auto error=updated.validate();
+        if (!error.isEmpty() || !store_.save(accounts_,updated,&error)) {
+            status->setText(error);
+            return;
+        }
+        prefs_=updated;
+        desk_->clock.configure(updated.useNtp,updated.ntpHost,updated.ntpVersion);
+    });
+    auto *scroll=new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidget(timePage);
+    pages->addTab(scroll,navigationIcon(NavigationIcon::History),"Date & Time");
+    styleNavigationTabs(pages,NavigationLevel::Settings);
     return settings_;
 }
 void MainWindow::showSettings(){if(closing_)return;settings_->openAccounts();settingsDialog_->show();settingsDialog_->raise();settingsDialog_->activateWindow();}
@@ -236,7 +301,6 @@ void MainWindow::reloadApiConfiguration(const QString &resource){
         if(settingsDialog_&&!settingsDialog_->isVisible()){auto *old=settingsScroll_->takeWidget();settingsScroll_->setWidget(createSettings());old->deleteLater();}
     }
     if(resource=="contacts")refreshContacts();
-    if(resource=="dnd"||resource=="configuration")if(auto *dnd=findChild<QCheckBox*>("globalDnd")){const QSignalBlocker blocker(dnd);dnd->setChecked(prefs_.dnd);}
     updateControls();
 }
 void MainWindow::showCall(const QString &id) {

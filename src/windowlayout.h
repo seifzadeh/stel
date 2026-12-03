@@ -6,7 +6,7 @@ class QApplication;
 class QWidget;
 namespace stel {
 // Scale application dimensions, independently of the monitor's DPI setting.
-inline constexpr qreal UiScale = 0.5;
+inline constexpr qreal UiScale = 1.0;
 int uiPixels(int pixels);
 QSize uiSize(QSize size);
 QString uiStyleSheet(const QString &style);

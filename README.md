@@ -50,7 +50,7 @@ exchange messages, and send or receive faxes from a Qt/C++ application.
 
 Also included:
 
-- [Half-size interface](docs/DISPLAY.md): smaller windows, text and controls, with Windows display scaling support.
+- [Display scaling](docs/DISPLAY.md) keeps windows within the available screen space.
 
 - [Remote Control API](docs/API.md): Yealink Action URI commands plus JSON control
   for calls, accounts, messages, fax, BLF and status. Enable it in Settings → Remote API.

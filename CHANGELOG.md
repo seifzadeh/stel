@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.3 — 2026-12-03
+
+- Add a Date & Time settings tab for the LCD clock. Choose system time or an NTP v3/v4 server.
+
+## 0.15.2 — 2026-11-26
+
+- Restore the interface to 100% of its design size. The phone opens at
+  840 × 630, Settings at 840 × 600 and the call window at 460 × 580.
+  Windows fit the available monitor space at higher display scales.
+
 ## 0.15.1 — 2026-11-18
 
 - Halve the whole compact interface: phone 420 × 315, Settings 420 × 300

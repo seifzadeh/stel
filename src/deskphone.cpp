@@ -115,7 +115,8 @@ public:
 };
 }
 DeskPhone::DeskPhone(QWidget *parent):QWidget(parent),chassis_(":/desk/chassis.png"){
-    setObjectName("deskPhone");setMinimumSize(uiPixels(320),uiPixels(240));setMouseTracking(true);
+    connect(&clock, &NtpClock::changed, this, [this] { update(); });
+    setObjectName("deskPhone");setMouseTracking(true);
     const auto button=[this](QString text,DeskIcon icon,QRectF rect,DeskButton::Face face=DeskButton::Physical){auto *b=new DeskButton(text,icon,this,face);place(b,rect);return b;};
     settings=button("Settings",DeskIcon::Settings,{1114,38,103,50});settings->caption.clear();settings->setToolTip("Settings");settings->setObjectName("openSettings");
     auto *min=button("Minimize",DeskIcon::Minimize,{1218,38,66,50});min->caption.clear();connect(min,&QPushButton::clicked,this,[this]{window()->showMinimized();});
@@ -218,7 +219,7 @@ void DeskPhone::paintEvent(QPaintEvent *){
     QPainter p(this);p.setRenderHint(QPainter::Antialiasing);p.setRenderHint(QPainter::SmoothPixmapTransform);p.fillRect(rect(),QColor("#dce0e6"));p.translate(offset_);p.scale(scale_,scale_);p.drawPixmap(QRectF(0,0,1448,1086),chassis_,QRectF(chassis_.rect()));
     QLinearGradient expansionTrim(0,471,0,522);expansionTrim.setColorAt(0,QColor("#e4e6e9"));expansionTrim.setColorAt(.5,QColor("#b3b8c0"));expansionTrim.setColorAt(1,QColor("#d4d7dc"));p.setBrush(expansionTrim);p.setPen(QColor("#9298a2"));p.drawRoundedRect(QRectF(280,471,1122,51),6,6);
     const auto text=[&](QRectF r,QString value,int size=18,bool bold=false,QColor c=QColor("#eef5ff"),int flags=Qt::AlignLeft|Qt::AlignVCenter){QFont f("Segoe UI");f.setPixelSize(size);f.setBold(bold);p.setFont(f);p.setPen(c);p.drawText(r,flags,value);};
-    const auto time=QDateTime::currentDateTime();const auto clock=time.toString("h:mm AP").section(' ',0,0);
+    const auto time=this->clock.now();const auto clock=time.toString("h:mm AP").section(' ',0,0);
     text({316,118,193,48},clock,46);const auto suffixX=316+QFontMetricsF(p.font()).horizontalAdvance(clock)+9;
     text({suffixX,132,55,27},time.toString("AP"),22);text({326,167,173,26},time.toString("ddd, MMM d, yyyy"),17);
     p.setPen(QPen(QColor("#eef5ff"),2));p.setBrush(Qt::NoBrush);p.drawArc(QRectF(884,125,19,19),0,180*16);p.drawRoundedRect(QRectF(882,134,5,11),2,2);p.drawRoundedRect(QRectF(902,134,5,11),2,2);p.drawArc(QRectF(891,139,14,8),-110*16,110*16);
